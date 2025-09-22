@@ -1,0 +1,2188 @@
+/<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background-color: #f8fafc;
+        }
+        .sidebar-nav a.active {
+            background-color: #7c3aed;
+            color: white;
+        }
+        .content-section {
+            transition: opacity 0.3s ease-in-out;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            justify-content: center;
+            align-items: center;
+        }
+        .purple-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .task-actions {
+            display: none;
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+        .task-card:hover .task-actions {
+            display: flex;
+        }
+        .task-card {
+            position: relative;
+        }
+        .spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #7c3aed;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .line-clamp-2 {
+            display: -webkit-box;
+            
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .line-clamp-3 {
+            display: -webkit-box;
+           
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <div id="dashboard-section-wrapper">
+        <!-- Header -->
+        <header class="purple-gradient text-white p-4 flex justify-between items-center shadow-lg">
+            <div class="flex items-center space-x-2">
+                <span class="text-xl font-bold">TaskFlow Admin</span>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <button id="notification-button" class="relative hover:opacity-80 transition-opacity" onclick="showSection('notifications')">
+                    🔔
+                    <span id="notification-count" class="absolute top-0 right-0 transform translate-x-1/2 -translate-y-1/2 bg-amber-400 text-gray-800 text-xs px-2 rounded-full font-bold hidden">0</span>
+                </button>
+                
+                <div class="flex items-center space-x-2 cursor-pointer relative" onclick="toggleUserMenu()">
+                    <div class="w-8 h-8 bg-white text-purple-600 flex items-center justify-center rounded-full font-bold" id="user-initials">A</div>
+                    <div id="user-display-name">Loading...</div>
+                    <ul id="user-menu" class="absolute top-full right-0 mt-2 w-40 bg-white rounded-md shadow-lg py-1 hidden z-10">
+                        <li><a href="#" onclick="showSection('profile')" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors">Profile</a></li>
+                        <li><a href="#" id="logout-link" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors">Log Out</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex min-h-screen">
+            <!-- Sidebar -->
+            <aside class="w-64 bg-white shadow-lg p-4">
+                <nav class="space-y-2 sidebar-nav">
+                    <a href="#dashboard" onclick="showSection('dashboard')" class="flex items-center px-4 py-2 rounded-md text-gray-600 hover:bg-purple-500 hover:text-white transition-colors active">
+                        📊 Dashboard
+                    </a>
+                    <a href="#analytics" onclick="showSection('analytics')" class="flex items-center px-4 py-2 rounded-md text-gray-600 hover:bg-purple-500 hover:text-white transition-colors">
+                        📈 Analytics
+                    </a>
+                    <a href="#tasks" onclick="showSection('tasks')" class="flex items-center px-4 py-2 rounded-md text-gray-600 hover:bg-purple-500 hover:text-white transition-colors">
+                        📋 Tasks
+                    </a>
+                    <a href="#team" onclick="showSection('team')" class="flex items-center px-4 py-2 rounded-md text-gray-600 hover:bg-purple-500 hover:text-white transition-colors">
+                        👥 Team Members
+                    </a>
+                    <a href="#notifications" onclick="showSection('notifications')" class="flex items-center px-4 py-2 rounded-md text-gray-600 hover:bg-purple-500 hover:text-white transition-colors">
+                        🔔 Notifications
+                    </a>
+                </nav>
+            </aside>
+
+            <!-- Main Content Sections -->
+            <main class="flex-1 p-8">
+                <!-- Dashboard Section -->
+                <section id="dashboard-content" class="content-section">
+                    <div class="flex justify-between items-center mb-6">
+                        <h1 class="text-3xl font-semibold text-gray-800">Admin Dashboard</h1>
+                        <p class="text-gray-500">Overview of your task management system</p>
+                    </div>
+                    
+                    <!-- System Stats -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <div class="text-3xl font-bold text-gray-800" id="total-tasks-stat">0</div>
+                            <div class="text-gray-500 text-sm mt-1">Total Tasks</div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <div class="text-3xl font-bold text-gray-800" id="total-members-stat">0</div>
+                            <div class="text-gray-500 text-sm mt-1">Team Members</div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <div class="text-3xl font-bold text-gray-800" id="completion-rate-stat">0%</div>
+                            <div class="text-gray-500 text-sm mt-1">Completion Rate</div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <div class="text-3xl font-bold text-gray-800" id="overdue-tasks-stat">0</div>
+                            <div class="text-gray-500 text-sm mt-1">Overdue Tasks</div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Tasks Overview -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Recent Tasks -->
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                                <h2 class="text-lg font-semibold text-gray-800">Recent Tasks</h2>
+                                <button class="text-purple-600 text-sm font-semibold hover:underline" onclick="showSection('tasks')">View All</button>
+                            </div>
+                            
+                            <div id="recent-tasks-table">
+                                <div class="text-center py-8 text-gray-500">
+                                    <div class="spinner"></div>Loading...
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- System Activity -->
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                                <h2 class="text-lg font-semibold text-gray-800">Recent Activity</h2>
+                            </div>
+                            
+                            <div id="recent-activity">
+                                <div class="text-center py-8 text-gray-500">
+                                    <div class="spinner"></div>Loading...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Analytics Section -->
+                <section id="analytics-content" class="content-section hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h1 class="text-3xl font-semibold text-gray-800">System Analytics</h1>
+                        <p class="text-gray-500">Visualize performance and key metrics</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <h2 class="text-lg font-semibold mb-4">Task Completion Rate</h2>
+                            <div class="w-full bg-gray-200 rounded-full h-4 mb-4">
+                                <div id="completion-rate-bar" class="bg-purple-500 h-4 rounded-full" style="width: 0%;"></div>
+                            </div>
+                            <p id="completion-rate-text" class="text-gray-500 text-sm text-center">Loading...</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <h2 class="text-lg font-semibold mb-4">Tasks by Status</h2>
+                            <div class="h-64 flex items-center justify-center">
+                                <canvas id="tasks-chart" width="300" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <h2 class="text-lg font-semibold mb-4">Tasks by User</h2>
+                            <div class="h-64 flex items-center justify-center">
+                                <canvas id="tasks-user-chart" width="300" height="300"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <h2 class="text-lg font-semibold mb-4">Monthly Progress</h2>
+                            <div class="h-64 flex items-center justify-center">
+                                <canvas id="monthly-progress-chart" width="300" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Task Management Section -->
+                <section id="tasks-content" class="content-section hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h1 class="text-3xl font-semibold text-gray-800">Task Management</h1>
+                        <button class="bg-purple-600 text-white px-4 py-2 rounded-md font-semibold hover:bg-purple-700 transition-colors" onclick="showCreateTaskModal()">+ New Task</button>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="bg-white rounded-xl shadow-sm p-4 mb-6 border border-gray-100">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <select id="status-filter" class="p-2 border border-gray-300 rounded-md" onchange="filterTasks()">
+                                <option value="all">All Statuses</option>
+                                <option value="New">New</option>
+                                <option value="Open">Open</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                            <input type="text" id="search-input" class="p-2 border border-gray-300 rounded-md" placeholder="Search tasks..." onkeyup="filterTasks()">
+                            <button class="bg-gray-200 text-gray-800 px-4 py-2 rounded-md hover:bg-gray-300 transition-colors" onclick="resetFilters()">Clear Filters</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100">
+                        <div id="tasks-loading" class="text-center py-8 text-gray-500">
+                            <div class="spinner"></div>Loading tasks...
+                        </div>
+                        <div id="tasks-grid" class="hidden p-6">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Team Members Section -->
+                <section id="team-content" class="content-section hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h1 class="text-3xl font-semibold text-gray-800">Team Members</h1>
+                        <button class="bg-purple-600 text-white px-4 py-2 rounded-md font-semibold hover:bg-purple-700 transition-colors" onclick="showModal('add-member-modal')">+ Add Member</button>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100">
+                        <div id="team-loading" class="text-center py-8 text-gray-500">
+                            <div class="spinner"></div>Loading team members...
+                        </div>
+                        <div id="team-grid" class="hidden p-6">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Notifications Section -->
+                <section id="notifications-content" class="content-section hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h1 class="text-3xl font-semibold text-gray-800">Notifications</h1>
+                        <button class="bg-purple-600 text-white px-4 py-2 rounded-md font-semibold hover:bg-purple-700 transition-colors" onclick="markAllNotificationsRead()">Mark All Read</button>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                        <div id="notifications-loading" class="text-center py-8 text-gray-500">
+                            <div class="spinner"></div>Loading notifications...
+                        </div>
+                        <div id="notifications-list" class="hidden">
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Create Task Modal -->
+    <div id="create-task-modal" class="modal">
+        <div class="bg-white rounded-xl shadow-xl p-8 w-full max-w-2xl max-h-screen overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-semibold">Create New Task</h2>
+                <button onclick="closeModal('create-task-modal')" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <form id="create-task-form" onsubmit="return createTask(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1" for="task-title">Title *</label>
+                        <input type="text" id="task-title" name="title" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1" for="task-description">Description</label>
+                        <textarea id="task-description" name="description" rows="4" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500" placeholder="Enter task description..."></textarea>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 font-medium mb-1" for="task-priority">Priority</label>
+                            <select id="task-priority" name="priority" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                                <option value="">Select Priority</option>
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 font-medium mb-1" for="task-due-date">Due Date</label>
+                            <input type="date" id="task-due-date" name="due_date" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 font-medium mb-1" for="task-time-estimate">Time to Complete (hours)</label>
+                            <input type="number" id="task-time-estimate" name="time_estimate" min="0.5" step="0.5" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500" placeholder="e.g., 2.5">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 font-medium mb-1" for="task-assignees">Assign To</label>
+                            <div class="relative">
+                                <button type="button" id="assignee-dropdown-btn" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-left bg-white flex justify-between items-center" onclick="toggleDropdown('assignee-dropdown')">
+                                    <span id="assignee-selected-text" class="text-gray-500">Select team members...</span>
+                                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                    </svg>
+                                </button>
+                                <div id="assignee-dropdown" class="hidden absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                                    <!-- Options will be populated dynamically -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1" for="task-pair-programmer">Pair Programming Partner (Optional)</label>
+                        <div class="relative">
+                            <button type="button" id="pair-programmer-dropdown-btn" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-left bg-white flex justify-between items-center" onclick="toggleDropdown('pair-programmer-dropdown')">
+                                <span id="pair-programmer-selected-text" class="text-gray-500">Select pair programmer...</span>
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </button>
+                            <div id="pair-programmer-dropdown" class="hidden absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                                <div class="p-2">
+                                    <div class="px-3 py-2 text-gray-400 cursor-pointer hover:bg-gray-50" onclick="selectPairProgrammer(null, 'No pair programmer')">
+                                        No pair programmer
+                                    </div>
+                                    <!-- Options will be populated dynamically -->
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Select a team member for pair programming collaboration.</p>
+                    </div>
+                </div>
+                
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button type="button" onclick="closeModal('create-task-modal')" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="bg-purple-600 text-white px-6 py-2 rounded-md font-semibold hover:bg-purple-700 transition-colors">
+                        Create Task
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Task Modal -->
+    <div id="edit-task-modal" class="modal">
+        <div class="bg-white rounded-xl shadow-xl p-8 w-full max-w-2xl max-h-screen overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-semibold">Edit Task</h2>
+                <button onclick="closeModal('edit-task-modal')" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <form id="edit-task-form" onsubmit="return updateTask(event)">
+                <input type="hidden" id="edit-task-id" name="task_id">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1" for="edit-task-title">Title *</label>
+                        <input type="text" id="edit-task-title" name="title" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1" for="edit-task-description">Description</label>
+                        <textarea id="edit-task-description" name="description" rows="4" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500"></textarea>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 font-medium mb-1" for="edit-task-priority">Priority</label>
+                            <select id="edit-task-priority" name="priority" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                                <option value="">Select Priority</option>
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 font-medium mb-1" for="edit-task-due-date">Due Date</label>
+                            <input type="date" id="edit-task-due-date" name="due_date" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 font-medium mb-1" for="edit-task-time-estimate">Time to Complete (hours)</label>
+                            <input type="number" id="edit-task-time-estimate" name="time_estimate" min="0.5" step="0.5" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 font-medium mb-1" for="edit-task-status">Status</label>
+                            <select id="edit-task-status" name="status" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                                <option value="New">New</option>
+                                <option value="Open">Open</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1" for="edit-task-assignees">Assign To</label>
+                        <div class="relative">
+                            <button type="button" id="edit-assignee-dropdown-btn" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-left bg-white flex justify-between items-center" onclick="toggleDropdown('edit-assignee-dropdown')">
+                                <span id="edit-assignee-selected-text" class="text-gray-500">Select team members...</span>
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </button>
+                            <div id="edit-assignee-dropdown" class="hidden absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                                <!-- Options will be populated dynamically -->
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Select team members for this task.</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-1" for="edit-task-pair-programmer">Pair Programming Partner</label>
+                        <div class="relative">
+                            <button type="button" id="edit-pair-programmer-dropdown-btn" class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-left bg-white flex justify-between items-center" onclick="toggleDropdown('edit-pair-programmer-dropdown')">
+                                <span id="edit-pair-programmer-selected-text" class="text-gray-500">Select pair programmer...</span>
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </button>
+                            <div id="edit-pair-programmer-dropdown" class="hidden absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                                <div class="p-2">
+                                    <div class="px-3 py-2 text-gray-400 cursor-pointer hover:bg-gray-50" onclick="selectEditPairProgrammer(null, 'No pair programmer')">
+                                        No pair programmer
+                                    </div>
+                                    <!-- Options will be populated dynamically -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button type="button" onclick="closeModal('edit-task-modal')" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="bg-purple-600 text-white px-6 py-2 rounded-md font-semibold hover:bg-purple-700 transition-colors">
+                        Update Task
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Add Member Modal -->
+    <div id="add-member-modal" class="modal">
+        <div class="bg-white rounded-xl shadow-xl p-8 w-full max-w-lg">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-semibold">Add New Team Member</h2>
+                <button onclick="closeModal('add-member-modal')" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <form id="add-member-form" onsubmit="return createMember(event)">
+                <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-1" for="member-name">Name *</label>
+                    <input type="text" id="member-name" name="name" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-1" for="member-email">Email *</label>
+                    <input type="email" id="member-email" name="email" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-1" for="member-password">Password *</label>
+                    <input type="password" id="member-password" name="password" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500" required minlength="8">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-1" for="member-role">Role</label>
+                    <select id="member-role" name="role" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                        <option value="user">User</option>
+                        <option value="manager">Manager</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-1" for="member-department">Department</label>
+                    <input type="text" id="member-department" name="department" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                </div>
+                <div class="flex justify-end space-x-2">
+                    <button type="button" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-md font-semibold hover:bg-gray-300 transition-colors" onclick="closeModal('add-member-modal')">Cancel</button>
+                    <button type="submit" class="bg-purple-600 text-white px-4 py-2 rounded-md font-semibold hover:bg-purple-700 transition-colors">Add Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Member Modal -->
+    <div id="edit-member-modal" class="modal">
+        <div class="bg-white rounded-xl shadow-xl p-8 w-full max-w-lg">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-semibold">Edit Team Member</h2>
+                <button onclick="closeModal('edit-member-modal')" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <form id="edit-member-form" onsubmit="return updateMember(event)">
+                <input type="hidden" id="edit-member-id" name="member_id">
+                <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-1" for="edit-member-name">Name *</label>
+                    <input type="text" id="edit-member-name" name="name" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-1" for="edit-member-email">Email *</label>
+                    <input type="email" id="edit-member-email" name="email" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-1" for="edit-member-role">Role</label>
+                    <select id="edit-member-role" name="role" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                        <option value="user">User</option>
+                        <option value="manager">Manager</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 font-medium mb-1" for="edit-member-department">Department</label>
+                    <input type="text" id="edit-member-department" name="department" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                </div>
+                <div class="flex justify-end space-x-2">
+                    <button type="button" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-md font-semibold hover:bg-gray-300 transition-colors" onclick="closeModal('edit-member-modal')">Cancel</button>
+                    <button type="submit" class="bg-purple-600 text-white px-4 py-2 rounded-md font-semibold hover:bg-purple-700 transition-colors">Update Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" class="modal">
+        <div class="bg-white rounded-xl shadow-xl p-8 w-full max-w-sm text-center">
+            <div id="confirm-message" class="text-lg font-semibold mb-6"></div>
+            <div class="flex justify-center space-x-3">
+                <button id="confirm-cancel" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">Cancel</button>
+                <button id="confirm-ok" class="bg-red-600 text-white px-6 py-2 rounded-md font-semibold hover:bg-red-700 transition-colors">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Message Modal -->
+    <div id="message-box" class="modal">
+        <div class="bg-white rounded-xl shadow-xl p-8 w-full max-w-sm text-center">
+            <div id="message-box-content" class="text-lg font-semibold mb-4"></div>
+            <button class="bg-purple-600 text-white px-4 py-2 rounded-md font-semibold hover:bg-purple-700 transition-colors" onclick="closeModal('message-box')">OK</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // API Configuration - UPDATE THESE VALUES
+        const API_BASE_URL = 'http://localhost:8000/api'; // Change to your actual API URL
+        let currentUser = null;
+        let currentPage = 'dashboard';
+        let teamMembers = [];
+        let currentTasks = [];
+        let currentFilters = { status: 'all', search: '' };
+
+        // Auth helpers
+        function getAuthHeaders() {
+            const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+            return {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            };
+        }
+
+        function handleApiError(error) {
+            console.error('API Error:', error);
+            
+            // Handle 401 unauthorized
+            if (error.status === 401) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                sessionStorage.removeItem('token');
+                sessionStorage.removeItem('user');
+                messageBox('Session expired. Please log in again.', () => {
+                    window.location.href = 'index.html';
+                });
+                return;
+            }
+            
+            // Handle other specific status codes
+            const errorMessages = {
+                400: 'Bad request. Please check your input.',
+                403: 'Access denied. You don\'t have permission for this action.',
+                404: 'Resource not found.',
+                422: 'Validation error. Please check your input.',
+                500: 'Server error. Please try again later.',
+                503: 'Service unavailable. Please try again later.'
+            };
+            
+            const message = error.message || errorMessages[error.status] || 'An error occurred. Please try again.';
+            messageBox(message);
+        }
+
+        // UI Helper functions
+        function messageBox(message, callback) {
+            document.getElementById('message-box-content').textContent = message;
+            const modal = document.getElementById('message-box');
+            const okButton = modal.querySelector('button');
+            
+            if (callback) {
+                okButton.onclick = () => {
+                    closeModal('message-box');
+                    callback();
+                };
+            } else {
+                okButton.onclick = () => closeModal('message-box');
+            }
+            
+            showModal('message-box');
+        }
+
+        function showConfirmModal(message, onConfirm) {
+            document.getElementById('confirm-message').textContent = message;
+            document.getElementById('confirm-ok').onclick = () => {
+                closeModal('confirm-modal');
+                onConfirm();
+            };
+            document.getElementById('confirm-cancel').onclick = () => {
+                closeModal('confirm-modal');
+            };
+            showModal('confirm-modal');
+        }
+
+        function showModal(modalId) {
+            document.getElementById(modalId).style.display = 'flex';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+            
+            // Reset forms when closing modals
+            const modal = document.getElementById(modalId);
+            const forms = modal.querySelectorAll('form');
+            forms.forEach(form => {
+                form.reset();
+                form.classList.remove('loading');
+            });
+        }
+
+        function toggleUserMenu() {
+            const userMenu = document.getElementById('user-menu');
+            userMenu.classList.toggle('hidden');
+        }
+
+        // Section navigation
+        function showSection(sectionId) {
+            // Update active section
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            document.getElementById(sectionId + '-content').classList.remove('hidden');
+
+            // Update active nav item
+            document.querySelectorAll('.sidebar-nav a').forEach(link => {
+                link.classList.remove('active');
+            });
+            const activeLink = document.querySelector(`[onclick="showSection('${sectionId}')"]`);
+            if (activeLink) {
+                activeLink.classList.add('active');
+            }
+            
+            currentPage = sectionId;
+            updateLocationHash(sectionId);
+
+            // Load section-specific data
+            switch (sectionId) {
+                case 'dashboard':
+                    loadDashboardData();
+                    break;
+                case 'analytics':
+                    loadAnalyticsData();
+                    break;
+                case 'tasks':
+                    loadTasks();
+                    break;
+                case 'team':
+                    loadTeamMembers();
+                    break;
+                case 'notifications':
+                    loadNotifications();
+                    break;
+            }
+        }
+
+        // Safe API call with proper error handling
+        async function apiCall(endpoint, method = 'GET', data = null) {
+            try {
+                const options = {
+                    method,
+                    headers: getAuthHeaders()
+                };
+
+                if (data && method !== 'GET') {
+                    options.body = JSON.stringify(data);
+                }
+
+                const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
+                
+                let result = {};
+                const contentType = response.headers.get('content-type');
+                
+                if (contentType && contentType.includes('application/json')) {
+                    const text = await response.text();
+                    if (text) {
+                        try {
+                            result = JSON.parse(text);
+                        } catch (parseError) {
+                            console.error('JSON parse error:', parseError);
+                            result = { message: 'Invalid JSON response from server' };
+                        }
+                    }
+                }
+
+                if (!response.ok) {
+                    throw { 
+                        status: response.status, 
+                        message: result.message || result.error || `HTTP ${response.status}: ${response.statusText}` 
+                    };
+                }
+
+                return result;
+            } catch (error) {
+                console.error('API Call Error:', error);
+                
+                if (error.status) {
+                    handleApiError(error);
+                } else if (error.name === 'TypeError' || error.message.includes('fetch')) {
+                    handleApiError({ 
+                        message: 'Network error. Please check your connection and ensure the API server is running.' 
+                    });
+                } else {
+                    handleApiError({ 
+                        message: error.message || 'An unexpected error occurred.' 
+                    });
+                }
+                throw error;
+            }
+        }
+
+        // Dashboard Functions
+        async function loadDashboardData() {
+            try {
+                const [tasksResponse, usersResponse] = await Promise.all([
+                    apiCall('/tasks'),
+                    apiCall('/users')
+                ]);
+                
+                // Handle different API response structures
+                const allTasks = tasksResponse.data?.data || tasksResponse.data || tasksResponse || [];
+                const allUsers = usersResponse.data?.data || usersResponse.data || usersResponse || [];
+                
+                // Update stats
+                const totalTasks = allTasks.length;
+                const totalMembers = allUsers.length;
+                const completedTasks = allTasks.filter(task => 
+                    task.status === 'Completed' || task.status === 'completed'
+                ).length;
+                const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+                
+                // Calculate overdue tasks
+                const now = new Date();
+                const overdueTasks = allTasks.filter(task => {
+                    if (!task.due_date) return false;
+                    const dueDate = new Date(task.due_date);
+                    return dueDate < now && task.status !== 'Completed' && task.status !== 'completed';
+                }).length;
+
+                // Update DOM elements
+                document.getElementById('total-tasks-stat').textContent = totalTasks;
+                document.getElementById('total-members-stat').textContent = totalMembers;
+                document.getElementById('completion-rate-stat').textContent = completionRate + '%';
+                document.getElementById('overdue-tasks-stat').textContent = overdueTasks;
+
+                // Show recent tasks (last 5)
+                const recentTasks = allTasks
+                    .sort((a, b) => new Date(b.created_at || b.updated_at) - new Date(a.created_at || a.updated_at))
+                    .slice(0, 5);
+                    
+                updateRecentTasks(recentTasks);
+                updateRecentActivity(recentTasks);
+                
+            } catch (error) {
+                console.error('Failed to load dashboard data:', error);
+                updateRecentTasks([]);
+                updateRecentActivity([]);
+                
+                // Set fallback values for stats
+                document.getElementById('total-tasks-stat').textContent = '—';
+                document.getElementById('total-members-stat').textContent = '—';
+                document.getElementById('completion-rate-stat').textContent = '—';
+                document.getElementById('overdue-tasks-stat').textContent = '—';
+            }
+        }
+
+        function updateRecentTasks(tasks) {
+            const container = document.getElementById('recent-tasks-table');
+            
+            if (!tasks.length) {
+                container.innerHTML = '<div class="text-center py-4 text-gray-500">No recent tasks</div>';
+                return;
+            }
+
+            const table = `
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left table-auto">
+                        <thead>
+                            <tr class="bg-gray-50 text-gray-600 text-sm font-semibold">
+                                <th class="p-3 rounded-l-md">Task</th>
+                                <th class="p-3">Status</th>
+                                <th class="p-3 rounded-r-md">Created</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tasks.map(task => `
+                                <tr class="border-b last:border-b-0 hover:bg-gray-50">
+                                    <td class="p-3">
+                                        <div class="font-medium text-gray-900">${escapeHtml(task.title)}</div>
+                                        ${task.description ? `<div class="text-sm text-gray-500">${escapeHtml(task.description.substring(0, 50))}${task.description.length > 50 ? '...' : ''}</div>` : ''}
+                                    </td>
+                                    <td class="p-3">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeClasses(task.status)}">
+                                            ${task.status}
+                                        </span>
+                                    </td>
+                                    <td class="p-3 text-sm text-gray-500">
+                                        ${formatDateTime(task.created_at)}
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            container.innerHTML = table;
+        }
+
+        function updateRecentActivity(tasks) {
+            const container = document.getElementById('recent-activity');
+            
+            if (!tasks.length) {
+                container.innerHTML = '<div class="text-center py-4 text-gray-500">No recent activity</div>';
+                return;
+            }
+
+            // Create activity items from recent tasks
+            const activityItems = tasks.map(task => ({
+                title: `Task "${task.title}" was ${task.status.toLowerCase()}`,
+                message: task.description || 'No description provided',
+                created_at: task.updated_at || task.created_at,
+                type: 'task'
+            }));
+
+            container.innerHTML = `
+                <ul class="divide-y divide-gray-200">
+                    ${activityItems.map(activity => `
+                        <li class="py-4">
+                            <div class="flex justify-between items-start">
+                                <div class="font-medium text-gray-800">${escapeHtml(activity.title)}</div>
+                                <span class="text-sm text-gray-500">${formatDateTime(activity.created_at)}</span>
+                            </div>
+                            <div class="text-sm text-gray-600 mt-1">${escapeHtml(activity.message.substring(0, 100))}${activity.message.length > 100 ? '...' : ''}</div>
+                        </li>
+                    `).join('')}
+                </ul>
+            `;
+        }
+
+        // Notification Functions
+        async function loadNotifications() {
+            try {
+                document.getElementById('notifications-loading').style.display = 'block';
+                document.getElementById('notifications-list').classList.add('hidden');
+
+                const response = await apiCall('/notifications');
+                const notifications = response.data?.data || response.data || response || [];
+                
+                renderNotificationsList(notifications);
+
+                document.getElementById('notifications-loading').style.display = 'none';
+                document.getElementById('notifications-list').classList.remove('hidden');
+            } catch (error) {
+                console.error('Failed to load notifications:', error);
+                document.getElementById('notifications-loading').innerHTML = '<div class="text-center py-8 text-red-500">Failed to load notifications.</div>';
+            }
+        }
+
+        function renderNotificationsList(notifications) {
+            const container = document.getElementById('notifications-list');
+            
+            if (!notifications.length) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500">No notifications</div>';
+                return;
+            }
+
+            container.innerHTML = `
+                <ul class="divide-y divide-gray-200">
+                    ${notifications.map(notification => `
+                        <li class="py-4 ${!notification.is_read ? 'bg-blue-50 border-l-4 border-blue-400 pl-4' : ''} hover:bg-gray-50 transition-colors">
+                            <div class="flex justify-between items-start">
+                                <div class="font-semibold text-gray-800">${escapeHtml(notification.title || 'Notification')}</div>
+                                <div class="flex items-center space-x-2">
+                                   
+                                    ${!notification.is_read ? `
+                                        <button onclick="markNotificationRead(${notification.id})" class="text-blue-600 hover:text-blue-800 text-sm">
+                                            Mark Read
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <div class="text-sm text-gray-600 mt-1">${escapeHtml(notification.message || notification.content || 'No message')}</div>
+                            ${!notification.is_read ? '<div class="text-xs text-blue-600 mt-2 font-medium">• New</div>' : ''}
+                        </li>
+                    `).join('')}
+                </ul>
+            `;
+        }
+
+        async function markAllNotificationsRead() {
+            try {
+                await apiCall('/notifications/mark-all-read', 'POST');
+                messageBox('All notifications marked as read');
+                loadNotifications();
+                loadUnreadNotificationCount();
+            } catch (error) {
+                console.error('Failed to mark notifications as read:', error);
+                messageBox('Failed to mark notifications as read.');
+            }
+        }
+
+        async function markNotificationRead(notificationId) {
+            try {
+                await apiCall(`/notifications/${notificationId}/read`, 'POST');
+                loadNotifications();
+                loadUnreadNotificationCount();
+            } catch (error) {
+                console.error('Failed to mark notification as read:', error);
+                messageBox('Failed to mark notification as read.');
+            }
+        }
+
+        async function loadUnreadNotificationCount() {
+            try {
+                const response = await apiCall('/notifications/unread-count');
+                const count = response.unread_count || response.count || 0;
+                const badge = document.getElementById('notification-count');
+                
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            } catch (error) {
+                console.error('Failed to load notification count:', error);
+                document.getElementById('notification-count').classList.add('hidden');
+            }
+        }
+
+        // Analytics Functions
+        async function loadAnalyticsData() {
+            try {
+                const [tasksResponse, usersResponse] = await Promise.all([
+                    apiCall('/tasks'),
+                    apiCall('/users')
+                ]);
+                
+                const allTasks = tasksResponse.data?.data || tasksResponse.data || tasksResponse || [];
+                const allUsers = usersResponse.data?.data || usersResponse.data || usersResponse || [];
+                
+                const analyticsData = calculateAnalytics(allTasks, allUsers);
+                
+                updateCompletionRate(analyticsData.completionRate);
+                renderAnalyticsCharts(analyticsData);
+            } catch (error) {
+                console.error('Failed to load analytics data:', error);
+                document.getElementById('completion-rate-text').textContent = 'Failed to load analytics data.';
+            }
+        }
+
+        function calculateAnalytics(tasks, users) {
+            const totalTasks = tasks.length;
+            const completedTasks = tasks.filter(task => 
+                task.status === 'Completed' || task.status === 'completed'
+            ).length;
+            const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+            // Group tasks by status
+            const tasksByStatus = tasks.reduce((acc, task) => {
+                const status = task.status || 'Unknown';
+                acc[status] = (acc[status] || 0) + 1;
+                return acc;
+            }, {});
+
+            // Calculate tasks by user
+            const tasksByUser = users.map(user => {
+                const userTasks = tasks.filter(task => 
+                    task.assignees?.some(assignee => assignee.id === user.id) ||
+                    task.assigned_to === user.id ||
+                    task.user_id === user.id
+                );
+                
+                const activeTasks = userTasks.filter(task => 
+                    task.status !== 'Completed' && task.status !== 'completed'
+                );
+                
+                return {
+                    name: user.name || 'Unknown User',
+                    active_tasks: activeTasks.length,
+                    total_tasks: userTasks.length
+                };
+            });
+
+            // Calculate monthly progress
+            const monthlyProgress = [];
+            const now = new Date();
+            
+            for (let i = 5; i >= 0; i--) {
+                const date = new Date(now);
+                date.setMonth(date.getMonth() - i);
+                const monthName = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                
+                const created = tasks.filter(task => {
+                    const taskDate = new Date(task.created_at);
+                    return taskDate.getMonth() === date.getMonth() && 
+                           taskDate.getFullYear() === date.getFullYear();
+                }).length;
+
+                const completed = tasks.filter(task => {
+                    const taskDate = new Date(task.updated_at || task.completed_at);
+                    return (task.status === 'Completed' || task.status === 'completed') && 
+                           taskDate.getMonth() === date.getMonth() && 
+                           taskDate.getFullYear() === date.getFullYear();
+                }).length;
+
+                monthlyProgress.push({ month: monthName, created, completed });
+            }
+
+            return { completionRate, tasksByStatus, tasksByUser, monthlyProgress };
+        }
+
+        function updateCompletionRate(rate) {
+            const bar = document.getElementById('completion-rate-bar');
+            const text = document.getElementById('completion-rate-text');
+            
+            if (bar) bar.style.width = rate + '%';
+            if (text) text.textContent = `${rate}% of all tasks are completed.`;
+        }
+
+        function renderAnalyticsCharts(data) {
+            // Destroy existing charts to prevent canvas reuse issues
+            if (window.statusChart) window.statusChart.destroy();
+            if (window.userChart) window.userChart.destroy();
+            if (window.monthlyChart) window.monthlyChart.destroy();
+
+            // Tasks by Status Chart
+            const statusCtx = document.getElementById('tasks-chart');
+            if (statusCtx && statusCtx.getContext) {
+                try {
+                    window.statusChart = new Chart(statusCtx.getContext('2d'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: Object.keys(data.tasksByStatus),
+                            datasets: [{
+                                data: Object.values(data.tasksByStatus),
+                                backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ef4444', '#6b7280']
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { 
+                                legend: { position: 'bottom' }
+                            }
+                        }
+                    });
+                } catch (error) {
+                    console.error('Error creating status chart:', error);
+                }
+            }
+
+            // Tasks by User Chart
+            const userCtx = document.getElementById('tasks-user-chart');
+            if (userCtx && userCtx.getContext) {
+                try {
+                    window.userChart = new Chart(userCtx.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: data.tasksByUser.map(user => user.name),
+                            datasets: [{
+                                label: 'Active Tasks',
+                                data: data.tasksByUser.map(user => user.active_tasks),
+                                backgroundColor: '#7c3aed'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: { 
+                                y: { beginAtZero: true }
+                            }
+                        }
+                    });
+                } catch (error) {
+                    console.error('Error creating user chart:', error);
+                }
+            }
+
+            // Monthly Progress Chart
+            const monthlyCtx = document.getElementById('monthly-progress-chart');
+            if (monthlyCtx && monthlyCtx.getContext) {
+                try {
+                    window.monthlyChart = new Chart(monthlyCtx.getContext('2d'), {
+                        type: 'line',
+                        data: {
+                            labels: data.monthlyProgress.map(month => month.month),
+                            datasets: [{
+                                label: 'Created',
+                                data: data.monthlyProgress.map(month => month.created),
+                                borderColor: '#3b82f6',
+                                backgroundColor: '#3b82f680',
+                                fill: false
+                            }, {
+                                label: 'Completed',
+                                data: data.monthlyProgress.map(month => month.completed),
+                                borderColor: '#10b981',
+                                backgroundColor: '#10b98180',
+                                fill: false
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: { 
+                                y: { beginAtZero: true }
+                            }
+                        }
+                    });
+                } catch (error) {
+                    console.error('Error creating monthly chart:', error);
+                }
+            }
+        }
+
+        // Task Management Functions
+        async function loadTasks() {
+            try {
+                document.getElementById('tasks-loading').style.display = 'block';
+                document.getElementById('tasks-grid').classList.add('hidden');
+
+                let url = '/tasks';
+                const params = new URLSearchParams();
+                
+                if (currentFilters.status !== 'all') {
+                    params.append('status', currentFilters.status);
+                }
+                if (currentFilters.search) {
+                    params.append('search', currentFilters.search);
+                }
+                
+                if (params.toString()) {
+                    url += '?' + params.toString();
+                }
+
+                const response = await apiCall(url);
+                currentTasks = response.data?.data || response.data || response || [];
+                
+                renderTasksGrid(currentTasks);
+
+                document.getElementById('tasks-loading').style.display = 'none';
+                document.getElementById('tasks-grid').classList.remove('hidden');
+            } catch (error) {
+                console.error('Failed to load tasks:', error);
+                document.getElementById('tasks-loading').innerHTML = '<div class="text-center py-8 text-red-500">Failed to load tasks. Please try again.</div>';
+            }
+        }
+
+        function renderTasksGrid(tasks) {
+            const container = document.getElementById('tasks-grid');
+            
+            if (!tasks.length) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500">No tasks found</div>';
+                return;
+            }
+            
+            let html = '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">';
+            
+            tasks.forEach(task => {
+                const statusClasses = getStatusBadgeClasses(task.status);
+                const priorityClasses = getPriorityBadgeClasses(task.priority);
+                const assigneeNames = getAssigneeNames(task);
+                const pairProgrammerName = getPairProgrammerName(task);
+                const isOverdue = isTaskOverdue(task);
+                const isCompleted = task.status === 'Completed' || task.status === 'completed';
+                
+                html += `
+                    <div class="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200">
+                        <!-- Task Header -->
+                        <div class="p-4 border-b border-gray-100">
+                            <div class="flex justify-between items-start mb-3">
+                                <span class="text-xs font-mono text-gray-500 bg-gray-100 px-2 py-1 rounded">#${task.id}</span>
+                                <div class="flex flex-wrap gap-1">
+                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${statusClasses}">
+                                        ${task.status}
+                                    </span>
+                                    ${task.priority ? `<span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${priorityClasses}">${task.priority}</span>` : ''}
+                                </div>
+                            </div>
+                            
+                            <h3 class="font-semibold text-gray-900 mb-2 line-clamp-2">${escapeHtml(task.title || 'Untitled Task')}</h3>
+                            <p class="text-gray-600 text-sm mb-3 line-clamp-3">${escapeHtml(task.description || 'No description provided')}</p>
+                        </div>
+
+                        <!-- Task Details -->
+                        <div class="p-4">
+                            <div class="space-y-2 text-sm">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-gray-500">Assigned to:</span>
+                                    <span class="font-medium text-gray-800 text-right">${assigneeNames}</span>
+                                </div>
+                                
+                                ${pairProgrammerName ? `
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-gray-500">Pair with:</span>
+                                        <span class="font-medium text-blue-600 text-right">${pairProgrammerName}</span>
+                                    </div>
+                                ` : ''}
+                                
+                                <div class="flex items-center justify-between">
+                                    <span class="text-gray-500">Due Date:</span>
+                                    <span class="text-right ${isOverdue && !isCompleted ? 'text-red-600 font-semibold' : 'text-gray-800'}">
+                                        ${task.due_date ? formatDate(task.due_date) : 'Not set'}
+                                    </span>
+                                </div>
+                                
+                                ${task.time_estimate ? `
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-gray-500">Estimate:</span>
+                                        <span class="text-gray-800">${task.time_estimate}h</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            
+                            ${isOverdue && !isCompleted ? '<div class="mt-3 flex items-center text-red-600 text-sm font-medium"><span class="mr-1">⚠</span> Overdue</div>' : ''}
+                        </div>
+
+                        <!-- Task Actions -->
+                        <div class="px-4 py-3 bg-gray-50 rounded-b-lg border-t border-gray-100">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs text-gray-500">
+                                    Updated ${formatDateTime(task.updated_at || task.created_at)}
+                                </span>
+                                <div class="flex space-x-1">
+                                    ${!isCompleted ? `
+                                        <button onclick="completeTask(${task.id})" class="px-2 py-1 text-xs bg-green-100 text-green-700 hover:bg-green-200 rounded transition-colors" title="Mark Complete">
+                                            Complete
+                                        </button>
+                                    ` : ''}
+                                    <button onclick="showEditTaskModal(${task.id})" class="px-2 py-1 text-xs bg-blue-100 text-blue-700 hover:bg-blue-200 rounded transition-colors" title="Edit Task">
+                                        Edit
+                                    </button>
+                                    <button onclick="deleteTask(${task.id})" class="px-2 py-1 text-xs bg-red-100 text-red-700 hover:bg-red-200 rounded transition-colors" title="Delete Task">
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // Create Task Functions
+        function showCreateTaskModal() {
+            document.getElementById('create-task-form').reset();
+            selectedAssignees = [];
+            selectedPairProgrammer = null;
+            updateAssigneeDisplay();
+            updatePairProgrammerDisplay();
+            loadTeamMembersForDropdown().then(() => {
+                populateAssigneeDropdown();
+                populatePairProgrammerDropdown();
+            });
+            showModal('create-task-modal');
+        }
+
+        async function createTask(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+            
+            const taskData = {
+                title: formData.get('title'),
+                description: formData.get('description'),
+                priority: formData.get('priority'),
+                due_date: formData.get('due_date'),
+                time_estimate: formData.get('time_estimate'),
+                assignees: selectedAssignees.map(a => a.id),
+                pair_programmer_id: selectedPairProgrammer ? selectedPairProgrammer.id : null,
+                status: 'New'
+            };
+            
+            // Remove empty values
+            Object.keys(taskData).forEach(key => {
+                if (taskData[key] === '' || taskData[key] === null || taskData[key] === undefined) {
+                    delete taskData[key];
+                }
+            });
+            
+            try {
+                form.classList.add('loading');
+                await apiCall('/tasks', 'POST', taskData);
+                messageBox('Task created successfully!');
+                closeModal('create-task-modal');
+                
+                if (currentPage === 'tasks') loadTasks();
+                if (currentPage === 'dashboard') loadDashboardData();
+                
+            } catch (error) {
+                console.error('Failed to create task:', error);
+                messageBox('Failed to create task. Please try again.');
+            } finally {
+                form.classList.remove('loading');
+            }
+            
+            return false;
+        }
+
+        // Edit Task Functions
+        async function showEditTaskModal(taskId) {
+            try {
+                const response = await apiCall(`/tasks/${taskId}`);
+                const task = response.data || response;
+                
+                document.getElementById('edit-task-id').value = task.id;
+                document.getElementById('edit-task-title').value = task.title || '';
+                document.getElementById('edit-task-description').value = task.description || '';
+                document.getElementById('edit-task-priority').value = task.priority || '';
+                document.getElementById('edit-task-due-date').value = task.due_date ? task.due_date.split('T')[0] : '';
+                document.getElementById('edit-task-time-estimate').value = task.time_estimate || '';
+                document.getElementById('edit-task-status').value = task.status || 'New';
+                
+                // Set assignees
+                editSelectedAssignees = task.assignees || task.assigned_users || [];
+                
+                // Set pair programmer
+                editSelectedPairProgrammer = task.pair_programmer || null;
+                
+                await loadTeamMembersForDropdown();
+                updateEditAssigneeDisplay();
+                updateEditPairProgrammerDisplay();
+                populateEditAssigneeDropdown();
+                populateEditPairProgrammerDropdown();
+                
+                showModal('edit-task-modal');
+            } catch (error) {
+                console.error('Failed to load task details:', error);
+                messageBox('Failed to load task details.');
+            }
+        }
+
+        async function updateTask(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+            const taskId = formData.get('task_id');
+            
+            const taskData = {
+                title: formData.get('title'),
+                description: formData.get('description'),
+                priority: formData.get('priority'),
+                due_date: formData.get('due_date'),
+                time_estimate: formData.get('time_estimate'),
+                status: formData.get('status'),
+                assignees: editSelectedAssignees.map(a => a.id),
+                pair_programmer_id: editSelectedPairProgrammer ? editSelectedPairProgrammer.id : null
+            };
+            
+            Object.keys(taskData).forEach(key => {
+                if (taskData[key] === '' || taskData[key] === null || taskData[key] === undefined) {
+                    delete taskData[key];
+                }
+            });
+            
+            try {
+                form.classList.add('loading');
+                await apiCall(`/tasks/${taskId}`, 'PUT', taskData);
+                messageBox('Task updated successfully!');
+                closeModal('edit-task-modal');
+                
+                if (currentPage === 'tasks') loadTasks();
+                if (currentPage === 'dashboard') loadDashboardData();
+                
+            } catch (error) {
+                console.error('Failed to update task:', error);
+                messageBox('Failed to update task.');
+            } finally {
+                form.classList.remove('loading');
+            }
+            
+            return false;
+        }
+
+        // Task Actions
+        async function completeTask(taskId) {
+            try {
+                await apiCall(`/tasks/${taskId}`, 'PUT', { status: 'Completed' });
+                messageBox('Task completed!');
+                
+                if (currentPage === 'tasks') loadTasks();
+                if (currentPage === 'dashboard') loadDashboardData();
+            } catch (error) {
+                console.error('Failed to complete task:', error);
+                messageBox('Failed to complete task.');
+            }
+        }
+
+        async function deleteTask(taskId) {
+            showConfirmModal('Are you sure you want to delete this task? This action cannot be undone.', async () => {
+                try {
+                    await apiCall(`/tasks/${taskId}`, 'DELETE');
+                    messageBox('Task deleted successfully!');
+                    
+                    if (currentPage === 'tasks') loadTasks();
+                    if (currentPage === 'dashboard') loadDashboardData();
+                } catch (error) {
+                    console.error('Failed to delete task:', error);
+                    messageBox('Failed to delete task.');
+                }
+            });
+        }
+
+        function viewTaskDetails(taskId) {
+            showEditTaskModal(taskId);
+        }
+
+        // Filter Functions
+        function filterTasks() {
+            currentFilters = {
+                status: document.getElementById('status-filter').value,
+                search: document.getElementById('search-input').value
+            };
+            loadTasks();
+        }
+
+        function resetFilters() {
+            document.getElementById('status-filter').value = 'all';
+            document.getElementById('search-input').value = '';
+            currentFilters = { status: 'all', search: '' };
+            loadTasks();
+        }
+
+        // Team Management Functions
+        async function loadTeamMembers() {
+            try {
+                document.getElementById('team-loading').style.display = 'block';
+                document.getElementById('team-grid').classList.add('hidden');
+
+                const response = await apiCall('/users');
+                const members = response.data?.data || response.data || response || [];
+                
+                renderTeamMembersGrid(members);
+
+                document.getElementById('team-loading').style.display = 'none';
+                document.getElementById('team-grid').classList.remove('hidden');
+            } catch (error) {
+                console.error('Failed to load team members:', error);
+                document.getElementById('team-loading').innerHTML = '<div class="text-center py-8 text-red-500">Failed to load team members.</div>';
+            }
+        }
+
+        function renderTeamMembersGrid(members) {
+            const container = document.getElementById('team-grid');
+            
+            if (!members.length) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500">No team members found</div>';
+                return;
+            }
+            
+            let html = '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">';
+            
+            members.forEach(member => {
+                const isCurrentUser = currentUser && member.id === currentUser.id;
+                const initials = getInitials(member.name);
+                const memberStatus = getMemberStatus(member);
+                const statusColor = getStatusColor(memberStatus.status);
+                
+                html += `
+                    <div class="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-md transition-shadow ${isCurrentUser ? 'ring-2 ring-purple-500' : ''}">
+                        <div class="flex items-center space-x-4 mb-4">
+                            <div class="relative">
+                                <div class="w-12 h-12 bg-purple-600 text-white text-lg flex items-center justify-center rounded-full font-bold">
+                                    ${initials}
+                                </div>
+                                <div class="absolute -bottom-1 -right-1 w-4 h-4 ${statusColor} rounded-full border-2 border-white"></div>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <h3 class="font-semibold text-gray-900 truncate">${escapeHtml(member.name)} ${isCurrentUser ? '(You)' : ''}</h3>
+                                <p class="text-gray-600 text-sm truncate">${escapeHtml(member.email)}</p>
+                                ${member.department ? `<p class="text-gray-500 text-xs mt-1">${escapeHtml(member.department)}</p>` : ''}
+                                ${member.role ? `<span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 mt-1">${member.role}</span>` : ''}
+                            </div>
+                        </div>
+                        
+                        <!-- Status Display -->
+                        <div class="mb-4 p-3 bg-gray-50 rounded-lg">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-700">Status:</span>
+                                <span class="text-sm font-semibold ${statusColor === 'bg-green-500' ? 'text-green-600' : statusColor === 'bg-yellow-500' ? 'text-yellow-600' : 'text-red-600'}">
+                                    ${memberStatus.status}
+                                </span>
+                            </div>
+                            ${memberStatus.details ? `
+                                <p class="text-xs text-gray-600">${memberStatus.details}</p>
+                            ` : ''}
+                        </div>
+                        
+                        <!-- Task Stats -->
+                        <div class="grid grid-cols-2 gap-4 text-center mb-4">
+                            <div>
+                                <div class="text-lg font-bold text-gray-800">${member.active_tasks_count || 0}</div>
+                                <div class="text-gray-500 text-xs">Active Tasks</div>
+                            </div>
+                            <div>
+                                <div class="text-lg font-bold text-green-600">${member.completed_tasks_count || 0}</div>
+                                <div class="text-gray-500 text-xs">Completed</div>
+                            </div>
+                        </div>
+                        
+                        ${!isCurrentUser ? `
+                            <div class="flex space-x-2">
+                                <button class="flex-1 bg-blue-500 text-white px-3 py-2 rounded-md text-sm hover:bg-blue-600 transition-colors" onclick="editMember(${member.id})">Edit</button>
+                                <button class="flex-1 bg-red-500 text-white px-3 py-2 rounded-md text-sm hover:bg-red-600 transition-colors" onclick="deleteMember(${member.id})">Remove</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function getMemberStatus(member) {
+            const activeTasks = member.active_tasks_count || 0;
+            const pairTasks = member.pair_tasks_count || 0;
+            
+            if (activeTasks === 0 && pairTasks === 0) {
+                return { status: 'Available', details: 'Ready for new assignments' };
+            } else if (pairTasks > 0) {
+                return { 
+                    status: 'Paired', 
+                    details: member.paired_with ? `Paired with ${member.paired_with}` : 'Working in pair programming'
+                };
+            } else {
+                return { 
+                    status: 'Busy', 
+                    details: `Working on ${activeTasks} task${activeTasks > 1 ? 's' : ''}`
+                };
+            }
+        }
+
+        function getStatusColor(status) {
+            switch (status) {
+                case 'Available': return 'bg-green-500';
+                case 'Paired': return 'bg-yellow-500';
+                case 'Busy': return 'bg-red-500';
+                default: return 'bg-gray-500';
+            }
+        }
+
+        async function createMember(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            const data = {
+                name: formData.get('name'),
+                email: formData.get('email'),
+                password: formData.get('password'),
+                role: formData.get('role'),
+                department: formData.get('department')
+            };
+
+            // Remove empty values
+            Object.keys(data).forEach(key => {
+                if (data[key] === '' || data[key] === null || data[key] === undefined) {
+                    delete data[key];
+                }
+            });
+
+            try {
+                event.target.classList.add('loading');
+                await apiCall('/users', 'POST', data);
+                
+                closeModal('add-member-modal');
+                messageBox('Team member added successfully!');
+                if (currentPage === 'team') loadTeamMembers();
+                await loadTeamMembersForDropdown(); // Refresh dropdown options
+            } catch (error) {
+                console.error('Failed to create member:', error);
+                messageBox('Failed to create team member.');
+            } finally {
+                event.target.classList.remove('loading');
+            }
+
+            return false;
+        }
+
+        async function editMember(memberId) {
+            try {
+                const response = await apiCall(`/users/${memberId}`);
+                const member = response.data || response;
+                
+                document.getElementById('edit-member-id').value = member.id;
+                document.getElementById('edit-member-name').value = member.name || '';
+                document.getElementById('edit-member-email').value = member.email || '';
+                document.getElementById('edit-member-role').value = member.role || 'user';
+                document.getElementById('edit-member-department').value = member.department || '';
+                
+                showModal('edit-member-modal');
+            } catch (error) {
+                console.error('Failed to load member details:', error);
+                messageBox('Failed to load member details.');
+            }
+        }
+
+        async function updateMember(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            const memberId = formData.get('member_id');
+            const data = {
+                name: formData.get('name'),
+                email: formData.get('email'),
+                role: formData.get('role'),
+                department: formData.get('department')
+            };
+
+            // Remove empty values
+            Object.keys(data).forEach(key => {
+                if (data[key] === '' || data[key] === null || data[key] === undefined) {
+                    delete data[key];
+                }
+            });
+
+            try {
+                event.target.classList.add('loading');
+                await apiCall(`/users/${memberId}`, 'PUT', data);
+                
+                closeModal('edit-member-modal');
+                messageBox('Team member updated successfully!');
+                if (currentPage === 'team') loadTeamMembers();
+                await loadTeamMembersForDropdown(); // Refresh dropdown options
+            } catch (error) {
+                console.error('Failed to update member:', error);
+                messageBox('Failed to update team member.');
+            } finally {
+                event.target.classList.remove('loading');
+            }
+
+            return false;
+        }
+
+        async function deleteMember(memberId) {
+            showConfirmModal('Are you sure you want to remove this team member? This action cannot be undone.', async () => {
+                try {
+                    await apiCall(`/users/${memberId}`, 'DELETE');
+                    messageBox('Team member removed successfully!');
+                    if (currentPage === 'team') loadTeamMembers();
+                    await loadTeamMembersForDropdown(); // Refresh dropdown options
+                } catch (error) {
+                    console.error('Failed to remove member:', error);
+                    messageBox('Failed to remove team member.');
+                }
+            });
+        }
+
+        async function loadTeamMembersForDropdown() {
+            try {
+                const response = await apiCall('/users');
+                const members = response.data?.data || response.data || response || [];
+                teamMembers = members;
+                
+                const dropdowns = ['task-assignees', 'edit-task-assignees'];
+                dropdowns.forEach(dropdownId => {
+                    const dropdown = document.getElementById(dropdownId);
+                    if (dropdown) {
+                        dropdown.innerHTML = members.map(member => `
+                            <option value="${member.id}">${escapeHtml(member.name)}</option>
+                        `).join('');
+                    }
+                });
+            } catch (error) {
+                console.error('Failed to load team members for dropdown:', error);
+            }
+        }
+
+        // User Management
+        async function updateUserDisplay() {
+            try {
+                const response = await apiCall('/auth/user');
+                const userData = response.data || response.user || response || {};
+                currentUser = userData;
+                
+                const userDisplayName = document.getElementById('user-display-name');
+                const userInitials = document.getElementById('user-initials');
+                
+                const name = userData.name || 'Admin User';
+                const initials = getInitials(name);
+                
+                userDisplayName.textContent = name;
+                userInitials.textContent = initials;
+            } catch (error) {
+                console.error('Failed to load user data:', error);
+                document.getElementById('user-display-name').textContent = 'Admin';
+                document.getElementById('user-initials').textContent = 'A';
+            }
+        }
+
+        function logout() {
+            // Clear all auth tokens
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            sessionStorage.removeItem('token');
+            sessionStorage.removeItem('user');
+            
+            // Redirect to login
+            window.location.href = 'index.html';
+        }
+
+        // Utility Functions
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function getStatusBadgeClasses(status) {
+            switch (status) {
+                case 'Completed':
+                case 'completed':
+                    return 'bg-green-100 text-green-800';
+                case 'In Progress':
+                case 'in_progress':
+                    return 'bg-yellow-100 text-yellow-800';
+                case 'Open':
+                case 'open':
+                    return 'bg-blue-100 text-blue-800';
+                case 'New':
+                case 'new':
+                    return 'bg-purple-100 text-purple-800';
+                default:
+                    return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function getPriorityBadgeClasses(priority) {
+            switch (priority) {
+                case 'Critical':
+                    return 'bg-red-100 text-red-800';
+                case 'High':
+                    return 'bg-orange-100 text-orange-800';
+                case 'Medium':
+                    return 'bg-yellow-100 text-yellow-800';
+                case 'Low':
+                    return 'bg-green-100 text-green-800';
+                default:
+                    return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function getAssigneeNames(task) {
+            if (task.assignees && task.assignees.length > 0) {
+                return task.assignees.map(a => a.name).join(', ');
+            } else if (task.assigned_users && task.assigned_users.length > 0) {
+                return task.assigned_users.map(u => u.name).join(', ');
+            } else if (task.assigned_to_name) {
+                return task.assigned_to_name;
+            }
+            return 'Unassigned';
+        }
+
+        function isTaskOverdue(task) {
+            if (!task.due_date) return false;
+            const now = new Date();
+            const dueDate = new Date(task.due_date);
+            return dueDate < now && task.status !== 'Completed' && task.status !== 'completed';
+        }
+
+        function getInitials(name) {
+            if (!name) return 'U';
+            return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            try {
+                const date = new Date(dateString);
+                return date.toLocaleDateString();
+            } catch {
+                return dateString;
+            }
+        }
+
+        function formatDateTime(dateString) {
+            if (!dateString) return '';
+            try {
+                const date = new Date(dateString);
+                return date.toLocaleString();
+            } catch {
+                return dateString;
+            }
+        }
+
+        // URL and Navigation
+        function updateLocationHash(section) {
+            if (history.pushState) {
+                history.pushState(null, null, `#${section}`);
+            } else {
+                window.location.hash = section;
+            }
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Check if user is logged in
+            const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+            if (!token) {
+                console.log('No auth token found, redirecting to login');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            try {
+                // Initialize user data and load initial data
+                await updateUserDisplay();
+                await loadTeamMembersForDropdown();
+                await loadUnreadNotificationCount();
+                
+                // Load initial section based on URL hash or default to dashboard
+                const hash = window.location.hash.substring(1);
+                const validSections = ['dashboard', 'analytics', 'tasks', 'team', 'notifications'];
+                const initialSection = validSections.includes(hash) ? hash : 'dashboard';
+                
+                showSection(initialSection);
+            } catch (error) {
+                console.error('Failed to initialize app:', error);
+                messageBox('Failed to initialize application. Some features may not work properly.');
+                // Still show dashboard even if initialization partially fails
+                showSection('dashboard');
+            }
+
+            // Event listeners
+            const logoutLink = document.getElementById('logout-link');
+            if (logoutLink) {
+                logoutLink.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    logout();
+                });
+            }
+
+            // Search input with debounce
+            let searchTimeout;
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) {
+                searchInput.addEventListener('input', () => {
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(filterTasks, 300);
+                });
+            }
+
+            // Close user menu when clicking outside
+            document.addEventListener('click', (event) => {
+                const userMenu = document.getElementById('user-menu');
+                const userMenuTrigger = event.target.closest('[onclick="toggleUserMenu()"]');
+                
+                if (userMenu && !userMenuTrigger && !userMenu.contains(event.target)) {
+                    userMenu.classList.add('hidden');
+                }
+
+                // Close dropdowns when clicking outside
+                const dropdowns = document.querySelectorAll('[id$="-dropdown"]');
+                dropdowns.forEach(dropdown => {
+                    const button = document.querySelector(`[onclick*="${dropdown.id}"]`);
+                    if (button && !button.contains(event.target) && !dropdown.contains(event.target)) {
+                        dropdown.classList.add('hidden');
+                    }
+                });
+            });
+
+            // Modal close on background click
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.addEventListener('click', (event) => {
+                    if (event.target === modal) {
+                        closeModal(modal.id);
+                    }
+                });
+            });
+
+            // Auto-refresh notification count every 30 seconds
+            setInterval(() => {
+                loadUnreadNotificationCount().catch(err => {
+                    console.error('Failed to refresh notification count:', err);
+                });
+            }, 30000);
+        });
+
+        // Handle browser back/forward buttons
+        window.addEventListener('popstate', (event) => {
+            const hash = window.location.hash.substring(1);
+            const validSections = ['dashboard', 'analytics', 'tasks', 'team', 'notifications'];
+            if (validSections.includes(hash)) {
+                showSection(hash);
+            }
+        });
+
+        // Handle window errors
+        window.addEventListener('error', (event) => {
+            console.error('Global error:', event.error);
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            console.error('Unhandled promise rejection:', event.reason);
+        });
+        // Global variables for dropdown selections
+        let selectedAssignees = [];
+        let selectedPairProgrammer = null;
+        let editSelectedAssignees = [];
+        let editSelectedPairProgrammer = null;
+
+        // Dropdown functionality
+        function toggleDropdown(dropdownId) {
+            const dropdown = document.getElementById(dropdownId);
+            const allDropdowns = document.querySelectorAll('[id$="-dropdown"]');
+            
+            // Close all other dropdowns
+            allDropdowns.forEach(dd => {
+                if (dd.id !== dropdownId) {
+                    dd.classList.add('hidden');
+                }
+            });
+            
+            dropdown.classList.toggle('hidden');
+        }
+
+        function selectAssignee(userId, userName) {
+            if (selectedAssignees.find(a => a.id === userId)) {
+                selectedAssignees = selectedAssignees.filter(a => a.id !== userId);
+            } else {
+                selectedAssignees.push({ id: userId, name: userName });
+            }
+            updateAssigneeDisplay();
+        }
+
+        function selectEditAssignee(userId, userName) {
+            if (editSelectedAssignees.find(a => a.id === userId)) {
+                editSelectedAssignees = editSelectedAssignees.filter(a => a.id !== userId);
+            } else {
+                editSelectedAssignees.push({ id: userId, name: userName });
+            }
+            updateEditAssigneeDisplay();
+        }
+
+        function selectPairProgrammer(userId, userName) {
+            selectedPairProgrammer = userId ? { id: userId, name: userName } : null;
+            updatePairProgrammerDisplay();
+            toggleDropdown('pair-programmer-dropdown');
+        }
+
+        function selectEditPairProgrammer(userId, userName) {
+            editSelectedPairProgrammer = userId ? { id: userId, name: userName } : null;
+            updateEditPairProgrammerDisplay();
+            toggleDropdown('edit-pair-programmer-dropdown');
+        }
+
+        function updateAssigneeDisplay() {
+            const textElement = document.getElementById('assignee-selected-text');
+            if (selectedAssignees.length === 0) {
+                textElement.textContent = 'Select team members...';
+                textElement.className = 'text-gray-500';
+            } else {
+                textElement.textContent = selectedAssignees.map(a => a.name).join(', ');
+                textElement.className = 'text-gray-800';
+            }
+            populateAssigneeDropdown();
+        }
+
+        function updateEditAssigneeDisplay() {
+            const textElement = document.getElementById('edit-assignee-selected-text');
+            if (editSelectedAssignees.length === 0) {
+                textElement.textContent = 'Select team members...';
+                textElement.className = 'text-gray-500';
+            } else {
+                textElement.textContent = editSelectedAssignees.map(a => a.name).join(', ');
+                textElement.className = 'text-gray-800';
+            }
+            populateEditAssigneeDropdown();
+        }
+
+        function updatePairProgrammerDisplay() {
+            const textElement = document.getElementById('pair-programmer-selected-text');
+            if (!selectedPairProgrammer) {
+                textElement.textContent = 'Select pair programmer...';
+                textElement.className = 'text-gray-500';
+            } else {
+                textElement.textContent = selectedPairProgrammer.name;
+                textElement.className = 'text-gray-800';
+            }
+            populatePairProgrammerDropdown();
+        }
+
+        function updateEditPairProgrammerDisplay() {
+            const textElement = document.getElementById('edit-pair-programmer-selected-text');
+            if (!editSelectedPairProgrammer) {
+                textElement.textContent = 'Select pair programmer...';
+                textElement.className = 'text-gray-500';
+            } else {
+                textElement.textContent = editSelectedPairProgrammer.name;
+                textElement.className = 'text-gray-800';
+            }
+            populateEditPairProgrammerDropdown();
+        }
+
+        function populateAssigneeDropdown() {
+            const dropdown = document.getElementById('assignee-dropdown');
+            if (!dropdown || !teamMembers.length) return;
+            
+            dropdown.innerHTML = `
+                <div class="p-2">
+                    ${teamMembers.map(member => `
+                        <div class="flex items-center px-3 py-2 hover:bg-gray-50 cursor-pointer ${selectedAssignees.find(a => a.id === member.id) ? 'bg-blue-50' : ''}" onclick="selectAssignee(${member.id}, '${escapeHtml(member.name)}')">
+                            <input type="checkbox" ${selectedAssignees.find(a => a.id === member.id) ? 'checked' : ''} class="mr-3 text-purple-600" readonly>
+                            <span class="text-gray-800">${escapeHtml(member.name)}</span>
+                            <span class="text-gray-500 text-sm ml-auto">${escapeHtml(member.email)}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function populateEditAssigneeDropdown() {
+            const dropdown = document.getElementById('edit-assignee-dropdown');
+            if (!dropdown || !teamMembers.length) return;
+            
+            dropdown.innerHTML = `
+                <div class="p-2">
+                    ${teamMembers.map(member => `
+                        <div class="flex items-center px-3 py-2 hover:bg-gray-50 cursor-pointer ${editSelectedAssignees.find(a => a.id === member.id) ? 'bg-blue-50' : ''}" onclick="selectEditAssignee(${member.id}, '${escapeHtml(member.name)}')">
+                            <input type="checkbox" ${editSelectedAssignees.find(a => a.id === member.id) ? 'checked' : ''} class="mr-3 text-purple-600" readonly>
+                            <span class="text-gray-800">${escapeHtml(member.name)}</span>
+                            <span class="text-gray-500 text-sm ml-auto">${escapeHtml(member.email)}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function populatePairProgrammerDropdown() {
+            const dropdown = document.getElementById('pair-programmer-dropdown');
+            if (!dropdown || !teamMembers.length) return;
+            
+            dropdown.innerHTML = `
+                <div class="p-2">
+                    <div class="px-3 py-2 text-gray-400 cursor-pointer hover:bg-gray-50 ${!selectedPairProgrammer ? 'bg-blue-50' : ''}" onclick="selectPairProgrammer(null, 'No pair programmer')">
+                        No pair programmer
+                    </div>
+                    ${teamMembers.map(member => `
+                        <div class="px-3 py-2 text-gray-800 cursor-pointer hover:bg-gray-50 ${selectedPairProgrammer && selectedPairProgrammer.id === member.id ? 'bg-blue-50' : ''}" onclick="selectPairProgrammer(${member.id}, '${escapeHtml(member.name)}')">
+                            <div class="font-medium">${escapeHtml(member.name)}</div>
+                            <div class="text-sm text-gray-500">${escapeHtml(member.email)}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function populateEditPairProgrammerDropdown() {
+            const dropdown = document.getElementById('edit-pair-programmer-dropdown');
+            if (!dropdown || !teamMembers.length) return;
+            
+            dropdown.innerHTML = `
+                <div class="p-2">
+                    <div class="px-3 py-2 text-gray-400 cursor-pointer hover:bg-gray-50 ${!editSelectedPairProgrammer ? 'bg-blue-50' : ''}" onclick="selectEditPairProgrammer(null, 'No pair programmer')">
+                        No pair programmer
+                    </div>
+                    ${teamMembers.map(member => `
+                        <div class="px-3 py-2 text-gray-800 cursor-pointer hover:bg-gray-50 ${editSelectedPairProgrammer && editSelectedPairProgrammer.id === member.id ? 'bg-blue-50' : ''}" onclick="selectEditPairProgrammer(${member.id}, '${escapeHtml(member.name)}')">
+                            <div class="font-medium">${escapeHtml(member.name)}</div>
+                            <div class="text-sm text-gray-500">${escapeHtml(member.email)}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+       function getPairProgrammerName(task) {
+            // Handle different possible data structures from backend
+            if (task.pair_programmer) {
+                return task.pair_programmer.name;
+            } else if (task.pairProgrammer) {
+                return task.pairProgrammer.name;
+            } else if (task.pair_programmer_name) {
+                return task.pair_programmer_name;
+            } else if (task.pair_programmer_id && teamMembers.length > 0) {
+                // Fallback: find the programmer by ID in teamMembers
+                const programmer = teamMembers.find(member => member.id === task.pair_programmer_id);
+                return programmer ? programmer.name : null;
+            }
+            return null;
+        }
+    </script>
+</body>
+</html>
