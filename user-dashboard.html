@@ -555,7 +555,7 @@
 
     <script>
         // API Configuration
-        const API_BASE_URL = 'http://localhost:8000/api';
+        const API_BASE_URL = 'https://api.workhub.codeblue.agency/api';
         let currentUser = null;
         let currentPage = 'dashboard';
         let myTasks = [];
@@ -1440,7 +1440,8 @@
             });
 
             try {
-                await apiRequest('/auth/update-profile', 'PUT', profileData);
+                await apiRequest('/users/profile', 'PUT', profileData);
+
                 messageBox('Profile updated successfully!');
                 await loadProfile();
             } catch (error) {
